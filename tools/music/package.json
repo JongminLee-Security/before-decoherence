@@ -1,0 +1,4 @@
+{
+  "private": true,
+  "dependencies": { "js-synthesizer": "1.11.0" }
+}

@@ -1,0 +1,6 @@
+node_modules/
+tools/music/src/
+tools/music/out/
+tools/music/tmp/
+__pycache__/
+package-lock.json

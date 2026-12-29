@@ -1,0 +1,4 @@
+{
+  "private": true,
+  "dependencies": { "@fontsource/hahmlet": "6.0.1", "@fontsource/cormorant-garamond": "6.0.1" }
+}
