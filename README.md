@@ -63,6 +63,16 @@ python3 -m http.server 8000
 | `art/` | 캐릭터, 배경, 로고, 표지 |
 | `tools/` | 대본 점검기, 음악과 로고를 만든 스크립트 ([설명](tools/README.md)) |
 
+## 라이선스
+
+이 저장소의 대본, 코드, 그림, 음악은 [CC BY-NC-ND 4.0](LICENSE)([한국어 요약](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.ko))으로 공개한다.
+
+- **된다:** 출처를 밝히고, 상업 목적이 아니면, 고치지 않은 그대로 복사하고 퍼뜨릴 수 있다.
+- **안 된다:** 상업적으로 쓰는 것, 고친 버전을 퍼뜨리는 것.
+- **출처 표기 예:** 결맞음이 깨지기 전에, Jongmin Lee, https://github.com/JongminLee-Security/before-decoherence, CC BY-NC-ND 4.0
+
+`font/`에 든 Cormorant Garamond는 [SIL Open Font License 1.1](font/OFL.txt)을 따른다.
+
 ## 만든 사람과 출처
 
 - 기획은 Jongmin Lee, 글과 코드와 음악은 Claude, 그림은 Gemini로 만들었다. 인물은 모두 가상의 성인이다.
