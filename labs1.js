@@ -17,8 +17,8 @@ const sv = (tag, a = {}, ...k) => h(tag, { ...a, $svg: 1 }, ...k);
 const escH = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 다른 밤은 {#id}로 적고, 보여 줄 때 "N번째 밤"으로 바꾼다
 const ref = s => s.replace(/(color)?\{#(\w+)\}/g, (m, c, id) => { if (c) return m; const n = NIGHTS.findIndex(N => N.id === id); return n < 0 ? '다른 밤' : `${n + 1}번째 밤`; });
-// 을(를) 은(는) 이(가) 과(와) (으)로 (이): 앞 글자의 받침을 보고 고른다. 숫자는 읽는 소리대로
-const josa = s => s.replace(/([^\s*])(\**)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|\(으\)로|\(이\))/g, (m, c, st, j) => { const n = c.charCodeAt(0), b = n >= 0xAC00 && n <= 0xD7A3 ? (n - 0xAC00) % 28 : { 0: 21, 1: 8, 3: 16, 6: 1, 7: 8, 8: 8, L: 8, M: 16, N: 4, R: 8 }[c] || 0; return c + st + (j === '(으)로' ? (b && b !== 8 ? '으로' : '로') : j === '(이)' ? (b ? '이' : '') : j[b ? 0 : 2]); });
+// 을(를) 은(는) 이(가) 과(와) (으)로 (이): 앞 글자(괄호 안은 건너뛴다)의 받침을 보고 고른다. 숫자는 읽는 소리대로
+const josa = s => s.replace(/([^\s*()])((?:\([^()]*\))?\**)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|\(으\)로|\(이\))/g, (m, c, st, j) => { const n = c.charCodeAt(0), b = n >= 0xAC00 && n <= 0xD7A3 ? (n - 0xAC00) % 28 : { 0: 21, 1: 8, 3: 16, 6: 1, 7: 8, 8: 8, L: 8, M: 16, N: 4, R: 8 }[c] || 0; return c + st + (j === '(으)로' ? (b && b !== 8 ? '으로' : '로') : j === '(이)' ? (b ? '이' : '') : j[b ? 0 : 2]); });
 // $…$, $$…$$, **굵게**, [[낱말]], [[보이는 글|낱말]]
 function rich(s) {
   const tex = (t, d) => { try { return katex.renderToString(t, { displayMode: d, throwOnError: false, strict: false }); } catch (e) { return `<i class="raw">${escH(t.replace(/\\(rangle|langle)/g, m => m === '\\rangle' ? '⟩' : '⟨').replace(/\\[a-z]+|[{}]/gi, ' '))}</i>`; } };
