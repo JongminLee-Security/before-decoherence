@@ -33,6 +33,8 @@ const Snd = (() => {
     const b = buf.get('fx'), e = FX[n]; if (!st.on || !c || !b || !e) return; const s = c.createBufferSource(), t = c.currentTime + at; s.buffer = b; s.connect(bus.fx); s.start(t, Math.max(0, e[0] + shift - .004), e[1]);
     if (DIP[n]) { bus.dip.gain.setTargetAtTime(DIP[n], t, .05); bus.dip.gain.setTargetAtTime(1, t + e[1] * .6, .4); }
   }
+  // 실험에서 음을 직접 만들 때. 음 높이(Hz) 목록을 한꺼번에 부드럽게 울린다
+  function tone(fs, sec = 1.2) { if (!st.on || !c || !bus) return false; const t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2 / Math.sqrt(fs.length), t + .03); g.gain.setTargetAtTime(0, t + sec * .55, sec * .16); g.connect(bus.fx); for (const f of fs) { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + sec + .5); } return true; }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} subs.forEach(f => f()); };
   function toggle(v = !st.on) { st.on = v; if (v) wake(); else c?.suspend(); keep(); }
   function vol(k, v) { st[k] = +v; if (!st.on && v > 0) toggle(true); vols(); keep(); }
@@ -41,6 +43,6 @@ const Snd = (() => {
   for (const e of ['mousedown', 'touchend', 'pointerup', 'keydown', 'click']) addEventListener(e, wake, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (c) document.hidden ? c.suspend() : st.on && c.resume(); });
   addEventListener('load', () => { if (st.on) setTimeout(() => { raw('fx'); raw(want.mu || 'title'); }, 600); });
-  return { music, amb, fx, bind, toggle, vol, get: k => st[k], now: () => want.mu, names: { LOOP, FX },
+  return { music, amb, fx, tone, bind, toggle, vol, get: k => st[k], now: () => want.mu, names: { LOOP, FX },
     /* 점검용 */ peek: () => { let r = 0, p = 0; if (meter) { const d = new Float32Array(2048); meter.getFloatTimeDomainData(d); for (const x of d) { r += x * x; p = Math.max(p, Math.abs(x)); } r = Math.sqrt(r / 2048); } return { on: st.on, state: c?.state || null, mu: cur.mu?.n || null, amb: cur.amb?.n || null, want: { ...want }, rms: +r.toFixed(4), peak: +p.toFixed(3), shift: +shift.toFixed(4), held: [...buf.keys()] }; } };
 })();

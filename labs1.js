@@ -15,11 +15,15 @@ const h = (tag, a = {}, ...kids) => {
 };
 const sv = (tag, a = {}, ...k) => h(tag, { ...a, $svg: 1 }, ...k);
 const escH = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 다른 밤은 {#id}로 적고, 보여 줄 때 "N번째 밤"으로 바꾼다
+const ref = s => s.replace(/(color)?\{#(\w+)\}/g, (m, c, id) => { if (c) return m; const n = NIGHTS.findIndex(N => N.id === id); return n < 0 ? '다른 밤' : `${n + 1}번째 밤`; });
+// 을(를) 은(는) 이(가) 과(와) (으)로 (이): 앞 글자의 받침을 보고 고른다. 숫자는 읽는 소리대로
+const josa = s => s.replace(/([^\s*])(\**)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|\(으\)로|\(이\))/g, (m, c, st, j) => { const n = c.charCodeAt(0), b = n >= 0xAC00 && n <= 0xD7A3 ? (n - 0xAC00) % 28 : { 0: 21, 1: 8, 3: 16, 6: 1, 7: 8, 8: 8, L: 8, M: 16, N: 4, R: 8 }[c] || 0; return c + st + (j === '(으)로' ? (b && b !== 8 ? '으로' : '로') : j === '(이)' ? (b ? '이' : '') : j[b ? 0 : 2]); });
 // $…$, $$…$$, **굵게**, [[낱말]], [[보이는 글|낱말]]
 function rich(s) {
   const tex = (t, d) => { try { return katex.renderToString(t, { displayMode: d, throwOnError: false, strict: false }); } catch (e) { return `<i class="raw">${escH(t.replace(/\\(rangle|langle)/g, m => m === '\\rangle' ? '⟩' : '⟨').replace(/\\[a-z]+|[{}]/gi, ' '))}</i>`; } };
-  const word = t => t.replace(/\[\[(.+?)(?:\|(.+?))?\]\]/g, (_, a, b) => `<button type="button" class="term" data-w="${b || a}">${a}</button>`);
-  return s.split(/(\$\$[^$]+\$\$|\$[^$]+\$)/).map(p => p.startsWith('$$') ? tex(p.slice(2, -2), true) : p.startsWith('$') ? tex(p.slice(1, -1), false) : word(escH(p).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'))).join('');
+  s = josa(ref(s)); const word = t => t.replace(/\[\[(.+?)(?:\|(.+?))?\]\]/g, (_, a, b) => `<button type="button" class="term" data-w="${b || a}">${a}</button>`);
+  return s.replace(/\n(?=\$\$)/g, '').replace(/(\$\$[^$]+\$\$)\n/g, '$1').split(/(\$\$[^$]+\$\$|\$[^$]+\$)/).map(p => p.startsWith('$$') ? tex(p.slice(2, -2), true) : p.startsWith('$') ? tex(p.slice(1, -1), false) : word(escH(p).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'))).join('');
 }
 const sym = () => document.getElementById('app').classList.contains('math');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -44,7 +48,7 @@ function arrow(x1, y1, x2, y2, c) { const L = Math.hypot(x2 - x1, y2 - y1); if (
 const LABS = {};
 
 /* 1 스위치 */
-LABS.bits = { t: '스위치로 수 만들기', d: '스위치 네 개를 켜고 꺼서 수 만들기', n: 1, goals: ['5 만들기', '13 만들기'],
+LABS.bits = { t: '스위치로 수 만들기', d: '스위치 네 개를 켜고 꺼서 수 만들기', n: 'binary', goals: ['5 만들기', '13 만들기'],
   mount(root, hit) {
     const V = [8, 4, 2, 1], a = [0, 0, 0, 0], got = {}; const sum = h('p', { class: 'sum' }), msg = h('p', { class: 'say' });
     const sw = V.map((v, i) => h('button', { type: 'button', 'aria-pressed': false, 'aria-label': `${v}짜리 스위치`, onclick: () => { a[i] ^= 1; draw(); } }, h('i', { html: '<svg viewBox="0 0 48 62" aria-hidden="true"><circle class="halo" cx="24" cy="24" r="23"/><path class="bulb" d="M24,6a17,17 0 0 0 -9,31c2,2 3,4 3,7h12c0,-3 1,-5 3,-7a17,17 0 0 0 -9,-31z"/><path class="cap" d="M18,49h12M20,55h8"/></svg>' }), h('b', { text: '0' }), h('small', { text: v })));
@@ -54,9 +58,9 @@ LABS.bits = { t: '스위치로 수 만들기', d: '스위치 네 개를 켜고 �
   } };
 
 /* 2 되돌릴 수 있을까 */
-LABS.map = { t: '되돌릴 수 있을까', d: '나온 것만 보고 넣은 걸 알아낼 수 있는 부품 찾기', n: 2, goals: ['부품 다섯 개 판정하기'],
+LABS.map = { t: '되돌릴 수 있을까', d: '나온 것만 보고 넣은 걸 알아낼 수 있는 부품 찾기', n: 'undo', goals: ['부품 다섯 개 판정하기'],
   mount(root, hit) {
-    const GS = [['뒤집기', 1, a => 1 - a, 1, '0은 1로, 1은 0으로 뒤집는다', 'NOT'], ['둘 다', 2, a => (a >> 1) & a & 1, 1, '둘 다 1일 때만 1이 나온다', 'AND'], ['다르면', 2, a => (a >> 1 ^ a) & 1, 1, '둘이 서로 다르면 1이 나온다', 'XOR'], ['조건 뒤집기', 2, a => a ^ (a >> 1 & 1), 2, '앞이 1이면 뒤를 뒤집는다. 앞은 그대로 나온다', 'CNOT'], ['토폴리', 3, a => a ^ ((a >> 2 & a >> 1) & 1), 3, '앞의 둘이 모두 1이면 셋째를 뒤집는다. 앞의 둘은 그대로 나온다', 'Toffoli']];
+    const GS = [['뒤집기', 1, a => 1 - a, 1, '0은 1로, 1은 0으로 뒤집는다', 'NOT'], ['둘 다', 2, a => (a >> 1) & a & 1, 1, '둘 다 1일 때만 1이 나온다', 'AND'], ['다르면', 2, a => (a >> 1 ^ a) & 1, 1, '둘이 서로 다르면 1이 나온다', 'XOR'], ['CNOT', 2, a => a ^ (a >> 1 & 1), 2, '앞이 1이면 뒤를 뒤집는다. 앞은 그대로 나온다', 'CNOT'], ['토폴리', 3, a => a ^ ((a >> 2 & a >> 1) & 1), 3, '앞의 둘이 모두 1이면 셋째를 뒤집는다. 앞의 둘은 그대로 나온다', 'Toffoli']];
     const ok = {}; let k = 0, pick = -1; const pic = h('div', { class: 'pic' }), what = h('p', { class: 'ask' }), msg = h('p', { class: 'say' });
     const tabs = seg(GS.map(g => g[0]), i => { k = i; pick = -1; draw(); }, 0, '부품');
     const draw = () => { const [, n, f, m, d, bk] = GS[k], N = 1 << n, M = 1 << m, H = Math.max(N, 3) * 34 + 34, yi = i => 44 + (i + .5) * (H - 40) / N, yo = i => 44 + (i + .5) * (H - 40) / M, cnt = Array(M).fill(0); for (let i = 0; i < N; i++) cnt[f(i)]++;
@@ -70,7 +74,7 @@ LABS.map = { t: '되돌릴 수 있을까', d: '나온 것만 보고 넣은 걸 �
   } };
 
 /* 3 동전 */
-LABS.coin = { t: '동전 던지기', d: '10번 던질 때와 1000번 던질 때 비교하기', n: 3, goals: ['동전 하나를 1000번 던지기', '동전 두 개를 1000번 던지기'],
+LABS.coin = { t: '동전 던지기', d: '10번 던질 때와 1000번 던질 때 비교하기', n: 'coin', goals: ['동전 하나를 1000번 던지기', '동전 두 개를 1000번 던지기'],
   mount(root, hit) {
     let two = 0, c, last, t; const strip = h('div', { class: 'coins' }), res = h('div', { class: 'bars' }), msg = h('p', { class: 'say' }), nm = [['앞', '뒤'], ['앞앞', '앞뒤', '뒤앞', '뒤뒤']];
     const reset = () => { c = nm[two].map(() => 0); last = []; t = 0; draw(); say(msg, two ? '동전 두 개를 한꺼번에 던질 거야. 네 가지 모양이 몇 번씩 나오는지 세어 보자.' : '먼저 10번만 던져 봐. 정확히 5번씩 나올까?'); };
@@ -81,7 +85,7 @@ LABS.coin = { t: '동전 던지기', d: '10번 던질 때와 1000번 던질 때 
   } };
 
 /* 4 화살표 이어 붙이기 */
-LABS.arrows = { t: '화살표 이어 붙이기', d: '화살표 두 개를 더해서 키우고 지우기', n: 4, goals: ['제일 길게 만들기', '완전히 사라지게 만들기'],
+LABS.arrows = { t: '화살표 이어 붙이기', d: '화살표 두 개를 더해서 키우고 지우기', n: 'arrow', goals: ['제일 길게 만들기', '완전히 사라지게 만들기'],
   mount(root, hit) {
     let f = 70; const pic = h('div', { class: 'pic' }), res = h('div', { class: 'bars' }), msg = h('p', { class: 'say' }), X = 150, Y = 124, L = 88;
     const draw = () => { const r = f * Math.PI / 180, x1 = X + L, x2 = x1 + L * Math.cos(r), y2 = Y - L * Math.sin(r), len = Math.hypot(1 + Math.cos(r), Math.sin(r)) / 2, p = len * len; const s = sv('svg', { viewBox: '0 0 420 248', class: 'drag' });
@@ -95,7 +99,7 @@ LABS.arrows = { t: '화살표 이어 붙이기', d: '화살표 두 개를 더해
   } };
 
 /* 4 두 갈래 길 */
-LABS.interf = { t: '두 갈래 길', d: '빛 알갱이의 화살표를 돌려서 종 하나만 울리기', n: 4, goals: ['종 B만 울리게 하기', '엿보면서 100번 쏘기'],
+LABS.interf = { t: '두 갈래 길', d: '빛 알갱이의 화살표를 돌려서 종 하나만 울리기', n: 'arrow', goals: ['종 B만 울리게 하기', '엿보면서 100번 쏘기'],
   mount(root, hit) {
     let f = 0, peek = false; const pic = h('div', { class: 'pic' }), res = h('div', { class: 'bars' }), msg = h('p', { class: 'say' });
     const pa = () => peek ? .5 : (1 + Math.cos(f * Math.PI / 180)) / 2;
@@ -122,13 +126,15 @@ function Bloch(size, o = {}) {
   for (const f of [t => [Math.cos(t), Math.sin(t), 0], t => [Math.cos(t), 0, Math.sin(t)], t => [0, Math.cos(t), Math.sin(t)]]) { const [b, a] = ring(f); g.append(sv('path', { d: b, class: 'grid back' }), sv('path', { d: a, class: 'grid' })); }
   const M = sym(), ax = M ? [['|0⟩', [0, 0, 1]], ['|1⟩', [0, 0, -1]], ['|+⟩', [1, 0, 0]], ['|−⟩', [-1, 0, 0]], ['|i⟩', [0, 1, 0]], ['|−i⟩', [0, -1, 0]]] : [['0', [0, 0, 1]], ['1', [0, 0, -1]], ['앞', [1, 0, 0]], ['뒤', [-1, 0, 0]]];
   for (const [t, v] of ax) { const p = pj(v), q = pj(v.map(x => x * (v[0] ? 1.6 : 1.2))); g.append(sv('line', { x2: p[0], y2: p[1], class: 'axis' + (p[2] < 0 ? ' back' : '') }), sv('text', { x: q[0], y: q[1] + 5, text: t, class: p[2] < 0 ? 'back' : '' })); }
-  const trail = sv('path', { class: 'trail' }), drop = sv('path', { class: 'drop' }), arm = sv('line', { class: 'arm' }), dot = sv('circle', { r: 8, class: 'dot' }), goal = sv('circle', { r: 11, class: 'goal' });
-  goal.style.display = 'none'; g.append(trail, drop, goal, arm, dot);
+  const trail = sv('path', { class: 'trail' }), drop = sv('path', { class: 'drop' }), arm = sv('line', { class: 'arm' }), dot = sv('circle', { r: 8, class: 'dot' }), goal = sv('circle', { r: 11, class: 'goal' }), rod = sv('line', { class: 'rod' }), pts = [sv('path', { class: 'pts back' }), sv('path', { class: 'pts' })];
+  goal.style.display = rod.style.display = 'none'; g.append(...pts, rod, trail, drop, goal, arm, dot);
   let v = [0, 0, 1], run = 0;
   const draw = w => { v = w; const p = pj(w), q = pj([w[0], w[1], 0]); arm.setAttribute('x2', p[0]); arm.setAttribute('y2', p[1]); dot.setAttribute('cx', p[0]); dot.setAttribute('cy', p[1]); drop.setAttribute('d', `M${p[0]},${p[1]}L${q[0]},${q[1]}L0,0`); g.classList.toggle('behind', p[2] < -.02); };
   const api = { el: h('div', { class: 'sphere', style: `max-width:${size}px` }, g), get v() { return v; }, set(w) { run++; trail.setAttribute('d', ''); draw(w); },
     spin(k, ang, done) { const s = v, id = ++run, T0 = performance.now(), D = calm ? 1 : 520; const f = t => { if (id !== run) return; const u = Math.min(1, (t - T0) / D), e = u * u * (3 - 2 * u); let P = ''; for (let i = 0; i <= 24; i++) { const c = pj(Q.rot(s, k, ang * e * i / 24)); P += (i ? 'L' : 'M') + c[0].toFixed(1) + ',' + c[1].toFixed(1); } trail.setAttribute('d', P); draw(Q.rot(s, k, ang * e)); if (u < 1) requestAnimationFrame(f); else done && done(); }; requestAnimationFrame(f); },
     glide(w) { const s = v, c = Math.max(-1, Math.min(1, s[0] * w[0] + s[1] * w[1] + s[2] * w[2])), a = Math.acos(c); let k = [s[1] * w[2] - s[2] * w[1], s[2] * w[0] - s[0] * w[2], s[0] * w[1] - s[1] * w[0]], n = Math.hypot(...k); if (a < .01) return api.set(w); if (n < 1e-6) { k = Math.abs(s[0]) < .9 ? [0, -s[2], s[1]] : [-s[2], 0, s[0]]; n = Math.hypot(...k); } api.spin(k.map(x => x / n), a, () => draw(w)); },
+    dots(L) { const d = ['', '']; for (const w of L) { const p = pj(w); d[p[2] < 0 ? 0 : 1] += `M${p[0].toFixed(1)},${p[1].toFixed(1)}h0`; } pts.forEach((e, i) => { e.setAttribute('d', d[i]); e.style.strokeWidth = L.length > 900 ? 2.6 : L.length > 200 ? 3.6 : 6; }); },
+    rod(k) { rod.style.display = ''; const a = pj(k.map(x => x * 1.26)), b = pj(k.map(x => -x * 1.26)); for (const [n, x] of [['x1', a[0]], ['y1', a[1]], ['x2', b[0]], ['y2', b[1]]]) rod.setAttribute(n, x); },
     target(w) { goal.style.display = w ? '' : 'none'; if (w) { const p = pj(w); goal.setAttribute('cx', p[0]); goal.setAttribute('cy', p[1]); } } };
   if (o.drag) { g.classList.add('grab'); let on = 0; const mv = e => { if (!on) return; const b = g.getBoundingClientRect(), k = 272 / b.width; let X = ((e.clientX - b.left) * k - 136) / R, Y = -((e.clientY - b.top) * k - 132) / R; const m = Math.hypot(X, Y); if (m > .999) { X *= .999 / m; Y *= .999 / m; } const d = Math.sqrt(1 - X * X - Y * Y); run++; trail.setAttribute('d', ''); draw([-X * sa - Y * se * ca + d * ce * ca, X * ca - Y * se * sa + d * ce * sa, Y * ce + d * se]); o.drag(v); };
     g.addEventListener('pointerdown', e => { on = 1; g.setPointerCapture(e.pointerId); mv(e); }); g.addEventListener('pointermove', mv); g.addEventListener('pointerup', () => on = 0); g.addEventListener('pointercancel', () => on = 0); }
@@ -138,7 +144,7 @@ function Bloch(size, o = {}) {
 const glyph = (r, i) => { const m = Math.hypot(r, i), x = 14 + r * 12, y = 14 - i * 12; return `<svg viewBox="0 0 28 28" class="gl" aria-hidden="true"><circle cx="14" cy="14" r="12.5"/>${m > .02 ? `<line x1="14" y1="14" x2="${x}" y2="${y}"/><circle class="t" cx="${x}" cy="${y}" r="2.6"/>` : ''}</svg>`; };
 
 /* 5 큐비트 재기 */
-LABS.bloch = { t: '공 위의 점 재기', d: '점을 옮기고, 위아래나 앞뒤로 물어보기', n: 5, goals: ['적도에 놓고 위아래로 100번 재기', '앞뒤로 재면 늘 같은 답이 나오는 자리 찾기'],
+LABS.bloch = { t: '공 위의 점 재기', d: '점을 옮기고, 위아래나 앞뒤로 물어보기', n: 'basis', goals: ['적도에 놓고 위아래로 100번 재기', '앞뒤로 재면 늘 같은 답이 나오는 자리 찾기'],
   mount(root, hit) {
     const M = sym(), nm = M ? [['|0⟩', '|1⟩'], ['|+⟩', '|−⟩'], ['|i⟩', '|−i⟩']] : [['0', '1'], ['앞', '뒤']], ix = [2, 0, 1]; let ax = 0; const S = Bloch(330, { drag: () => upd(true) }), eq = h('p', { class: 'eq sym' }), rd = h('p', { class: 'eq' }), res = h('div', { class: 'bars' }), msg = h('p', { class: 'say' });
     const D = 180 / Math.PI, th = slider(M ? '북극에서 내려온 각도 $\\theta$' : '북극에서 내려온 만큼', 0, 180, 1, 40, v => v + '도', () => fromS()), ph = slider(M ? '옆으로 돈 각도 $\\varphi$' : '옆으로 돈 만큼', 0, 359, 1, 60, v => v + '도', () => fromS());
@@ -153,7 +159,7 @@ LABS.bloch = { t: '공 위의 점 재기', d: '점을 옮기고, 위아래나 �
   } };
 
 /* 6 공 돌리기 */
-LABS.gates = { t: '돌려서 맞추기', d: '부품을 눌러 점을 금색 고리까지 보내기', n: 6, goals: ['0을 적도 앞으로', '0을 적도 뒤로', 'X 없이 0을 1로'],
+LABS.gates = { t: '돌려서 맞추기', d: '부품을 눌러 점을 금색 고리까지 보내기', n: 'gates', goals: ['0을 적도 앞으로', '0을 적도 뒤로', 'X 없이 0을 1로'],
   mount(root, hit) {
     const M = sym(), run = a => a.reduce((s, g) => Q.apply(s, Q.G[g], 0), Q.zero(1)), P = [{ q: '북극(0)에 있는 점을 **적도 앞**으로 보내기', ban: '', t: run(['H']), par: 1, tip: '한 번이면 돼. 북극과 적도 앞을 맞바꾸는 부품이 뭐였지?' }, { q: '북극(0)에 있는 점을 **적도 뒤**로 보내기', ban: '', t: run(['H', 'Z']), par: 2, tip: '먼저 적도 앞으로 보낸 다음, 앞을 뒤로 돌려.' }, { q: 'X가 고장 났어. X 없이 0을 **1**로 보내기', ban: 'XY', t: run(['H', 'Z', 'H']), par: 3, tip: '적도 앞으로 갔다가, 뒤로 돌았다가, 거기서 H를 한 번 더.' }];
     const KEY = M ? [...'XHZYST'].map(g => [g, g]) : [['X', '위아래 뒤집기'], ['H', '북극과 앞을 맞바꾸기'], ['Z', '앞을 뒤로 돌리기']];
@@ -173,7 +179,7 @@ function Circuit(n, cols, on) {
   const pal = h('div', { class: 'row keys', role: 'group', 'aria-label': '놓을 부품' }, TL.map(t => h('button', { type: 'button', class: 'key' + (t === '지우개' ? ' wide' : ''), text: t, 'aria-pressed': t === tool, onclick: e => { tool = t; [...pal.children].forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); } })));
   const grid = h('div', { class: 'grid' });
   const draw = () => { grid.replaceChildren(h('div', { class: 'col names' }, Array.from({ length: n }, (_, r) => h('span', { text: row(r) }))), ...cell.map((c, x) => { const used = c.map((g, r) => g ? r : -1).filter(r => r >= 0), link = c.includes('●') && used.length > 1; return h('div', { class: 'col' }, link && h('i', { class: 'link', style: `top:${(used[0] + .5) * 48}px;height:${(used.at(-1) - used[0]) * 48}px` }), c.map((g, r) => h('button', { type: 'button', class: 'cell' + (g === '●' ? ' c' : g === '⊕' ? ' t' : g ? ' g' : ''), 'aria-label': `${row(r)} 줄 ${x + 1}번째 칸 ${g || '비어 있음'}`, text: g, onclick: () => { c[r] = tool === '지우개' || g === tool ? '' : tool; draw(); on(); } }))); })); };
-  draw(); return { el: h('div', {}, pal, h('p', { class: 'hint', text: '부품을 고르고, 줄 위의 자리를 눌러서 놓아. ●와 ⊕를 같은 세로줄에 놓으면 조건 뒤집기야. ●가 1일 때만 ⊕ 쪽을 뒤집어.' }), h('div', { class: 'scroll' }, grid)), cell,
+  draw(); return { el: h('div', {}, pal, h('p', { class: 'hint', text: '부품을 고르고, 줄 위의 자리를 눌러서 놓아. ●와 ⊕를 같은 세로줄에 놓으면 CNOT이야. ●가 1일 때만 ⊕ 쪽을 뒤집어.' }), h('div', { class: 'scroll' }, grid)), cell,
     load(list) { cell.forEach(c => c.fill('')); list.forEach(([x, r, g]) => cell[x][r] = g); draw(); on(); },
     // [부품, 줄, 조건 줄들]
     ops() { const o = []; for (const c of cell) { const ct = c.map((g, r) => g === '●' ? r : -1).filter(r => r >= 0); c.forEach((g, r) => { if (g && g !== '●') o.push([g === '⊕' ? 'X' : g, r, ct]); }); } return o; },
@@ -183,7 +189,7 @@ function Circuit(n, cols, on) {
 const amps = (s, n) => { const M = sym(); return Q.prob(s).map((p, i) => `<div class="amp${p < 5e-4 ? ' off' : ''}"><span>${M ? `|${Q.bits(i, n)}⟩` : Q.bits(i, n)}</span>${glyph(s.re[i], s.im[i])}<i><u style="width:${(p * 100).toFixed(1)}%"></u></i><em>${(p * 100).toFixed(0)}%</em></div>`).join(''); };
 
 /* 7 얽힘 만들기 */
-LABS.pair = { t: '둘을 엮기', d: '회로를 놓아 두 큐비트를 얽고, 하나만 재 보기', n: 7, goals: ['00과 11만 반반으로 남기기', '얽은 다음 하나만 재 보기'],
+LABS.pair = { t: '둘을 엮기', d: '회로를 놓아 두 큐비트를 얽고, 하나만 재 보기', n: 'pair', goals: ['00과 11만 반반으로 남기기', '얽은 다음 하나만 재 보기'],
   mount(root, hit) {
     let st, seen = null; const out = h('div', { class: 'amps' }), ent = h('div', { class: 'bars' }), msg = h('p', { class: 'say' }), T0 = Q.of(2, [[1], [0], [0], [1]]), nm = ['첫째', '둘째'];
     const conc = s => { const a = s.re, b = s.im, r = a[0] * a[3] - b[0] * b[3] - a[1] * a[2] + b[1] * b[2], m = a[0] * b[3] + b[0] * a[3] - a[1] * b[2] - b[1] * a[2]; return 2 * Math.hypot(r, m); };
@@ -197,7 +203,7 @@ LABS.pair = { t: '둘을 엮기', d: '회로를 놓아 두 큐비트를 얽고, 
 /* 8 쪽지로 이겨 보기 */
 const CASES = (w, f) => w.map((p, i) => `<div class="${p > .5 ? 'w' : ''}"><span>질문 ${i >> 1}, ${i & 1}</span><small>${i === 3 ? '달라야 승리' : '같아야 승리'}</small><b>${f(p)}</b></div>`).join('');
 const WIN = t => bar('이길 확률', t, t > .7501 ? 'gd' : '', (t * 100).toFixed(1) + '%').replace('<i>', '<i class="w75">') + `<p class="hint">세로 점선이 75%의 벽이야.</p><p class="hint sym">$S=${(8 * t - 4).toFixed(2)}$</p>`.replace(/\$(.+?)\$/, (_, z) => rich(`$${z}$`));
-LABS.note = { t: '쪽지로 이겨 보기', d: '답을 미리 적어 두고 몇 %까지 이기는지 보기', n: 8, goals: ['쪽지를 고쳐서 75% 만들기'],
+LABS.note = { t: '쪽지로 이겨 보기', d: '답을 미리 적어 두고 몇 %까지 이기는지 보기', n: 'chsh', goals: ['쪽지를 고쳐서 75% 만들기'],
   mount(root, hit) {
     const N = [1, 1, 0, 1], tab = h('div', { class: 'cases' }), res = h('div', { class: 'bars' }), msg = h('p', { class: 'say' });
     const upd = () => { const w = [0, 1].flatMap(x => [0, 1].map(y => (N[x] ^ N[2 + y]) === (x & y) ? 1 : 0)), t = w.reduce((a, b) => a + b) / 4; tab.innerHTML = CASES(w, p => p ? '이김' : '짐'); res.innerHTML = WIN(t); if (t === .75) { hit(0); say(msg, '75%! 이 이상은 안 돼. 숫자를 몇 개 더 바꿔 봐도 네 칸 중 하나는 꼭 져.', 'ok'); } else say(msg, '쪽지의 숫자를 눌러서 0과 1을 바꿔 봐. 밑의 네 칸이 받을 수 있는 질문의 전부야.'); };
@@ -206,7 +212,7 @@ LABS.note = { t: '쪽지로 이겨 보기', d: '답을 미리 적어 두고 몇 
   } };
 
 /* 8 얽힘으로 이겨 보기 */
-LABS.chsh = { t: '얽힘으로 이겨 보기', d: '묻는 방향을 돌려서 75%의 벽 넘기', n: 8, goals: ['80% 넘기기'],
+LABS.chsh = { t: '얽힘으로 이겨 보기', d: '묻는 방향을 돌려서 75%의 벽 넘기', n: 'chsh', goals: ['80% 넘기기'],
   mount(root, hit) {
     const A = [0, 0, 10, -10], tab = h('div', { class: 'cases' }), res = h('div', { class: 'bars' }), msg = h('p', { class: 'say' }), NM = ['왼쪽 사람, 질문 0', '왼쪽 사람, 질문 1', '오른쪽 사람, 질문 0', '오른쪽 사람, 질문 1'];
     const wins = () => [0, 1].flatMap(x => [0, 1].map(y => { const c = Math.cos((A[x] - A[2 + y]) * Math.PI / 180) ** 2; return x & y ? 1 - c : c; }));
@@ -218,7 +224,7 @@ LABS.chsh = { t: '얽힘으로 이겨 보기', d: '묻는 방향을 돌려서 75
   } };
 
 /* 9 심화: 초고밀도 코딩 */
-LABS.dense = { t: '두 자리를 한 번에', d: '얽힌 큐비트 하나로 0과 1을 두 자리 보내기', n: 9, x: 1, goals: ['00, 01, 10, 11을 모두 보내기'],
+LABS.dense = { t: '두 자리를 한 번에', d: '얽힌 큐비트 하나로 0과 1을 두 자리 보내기', n: 'dense', goals: ['00, 01, 10, 11을 모두 보내기'],
   mount(root, hit) {
     const order = ['10', '01', '11', '00'], sent = new Set(); let k = 0, X = false, Z = false; const card = h('div', { class: 'msgc' }), out = h('div', { class: 'amps' }), msg = h('p', { class: 'say' }), done = h('div', { class: 'chips' });
     const tg = (t, f) => h('button', { type: 'button', class: 'key wide', html: rich(t), 'aria-pressed': false, onclick: e => { const v = f(); e.currentTarget.setAttribute('aria-pressed', v); show(); } });
@@ -230,7 +236,7 @@ LABS.dense = { t: '두 자리를 한 번에', d: '얽힌 큐비트 하나로 0�
   } };
 
 /* 9 순간이동 */
-LABS.tele = { t: '순간이동 바로잡기', d: '전화로 온 숫자를 보고 저쪽 큐비트 바로잡기', n: 9, goals: ['세 번 연속 성공하기'],
+LABS.tele = { t: '순간이동 바로잡기', d: '전화로 온 숫자를 보고 저쪽 큐비트 바로잡기', n: 'tele', goals: ['세 번 연속 성공하기'],
   mount(root, hit) {
     const A = Bloch(230), B = Bloch(230); let psi, m = null, streak = 0; const call = h('div', { class: 'msgc' }), msg = h('p', { class: 'say' }), F = [['그대로 두기', []], ['X 걸기', ['X']], ['Z 걸기', ['Z']], ['X 걸고 Z도 걸기', ['X', 'Z']]], tb = h('div', { class: 'chips key4' }), CD = ['00', '01', '10', '11'];
     const chips = i => tb.innerHTML = CD.map((c, j) => `<span class="${j === i ? 'on' : ''}"><b>${c}</b> ${F[j][0]}</span>`).join('');

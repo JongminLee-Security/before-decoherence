@@ -1,6 +1,6 @@
 // 10~16번째 밤의 실험
 /* 10 양자 열쇠 */
-LABS.bb84 = { t: '훔쳐보는 사람 잡기', d: '큐비트로 열쇠를 나누고, 이브의 흔적 찾기', n: 10, goals: ['이브 없이 열쇠 나누기', '이브가 훔쳐볼 때 어긋난 칸 찾기'],
+LABS.bb84 = { t: '훔쳐보는 사람 잡기', d: '큐비트로 열쇠를 나누고, 이브의 흔적 찾기', n: 'bb84', goals: ['이브 없이 열쇠 나누기', '이브가 훔쳐볼 때 어긋난 칸 찾기'],
   mount(root, hit) {
     let eve = false, tot = [0, 0]; const out = h('div', { class: 'qs' }), st = h('div', { class: 'bars' }), msg = h('p', { class: 'say' }), det = h('div', { class: 'bars' }), W = '＋×', R = () => Math.random() * 2 | 0;
     const send = () => { const L = Array.from({ length: 24 }, () => { const a = R(), A = R(), B = R(); let bit = a, bas = A; if (eve) { const E = R(); if (E !== bas) bit = R(); bas = E; } const b = B === bas ? bit : R(); return { a, A, b, B, keep: A === B, bad: A === B && a !== b }; });
@@ -10,10 +10,10 @@ LABS.bb84 = { t: '훔쳐보는 사람 잡기', d: '큐비트로 열쇠를 나누
     out.innerHTML = '<p>아직 보낸 큐비트가 없어.</p>'; root.append(h('div', { class: 'row' }, btn('큐비트 24개 보내기', send, 'pri'), h('label', { class: 'chk' }, h('input', { type: 'checkbox', onchange: e => { eve = e.target.checked; tot = [0, 0]; say(msg, eve ? '이브가 중간에서 하나하나 훔쳐보고 다시 보내는 중이야. 큐비트를 보내 봐.' : '이브가 빠졌어.'); } }), '이브가 훔쳐본다')), h('p', { class: 'hint', text: '한 칸이 큐비트 하나야. 윗줄은 보낸 방식과 숫자, 아랫줄은 받은 방식과 숫자. 방식이 같은 칸만 초록으로 남고, 숫자가 어긋나면 분홍이 돼.' }), out, st, msg, slider('맞춰 볼 칸 수', 1, 60, 1, 20, v => v + '칸', ds), det); say(msg, '먼저 이브 없이 보내 봐.'); ds(20);
   } };
 
-const mini = (vals, lab, o = {}) => `<div class="mini${o.big ? ' big' : ''}" style="--n:${vals.length}">${vals.map((v, i) => `<i class="${v < 0 ? 'neg' : ''}${o.hot === i ? ' hot' : ''}" title="${lab(i)}"><u style="height:${Math.abs(v) * 100}%"></u></i>`).join('')}</div>`;
+const mini = (vals, lab, o = {}) => `<div class="mini${o.big ? ' big' : ''}" style="--n:${vals.length}${vals.length > 70 ? ';gap:0' : ''}">${vals.map((v, i) => `<i class="${v < 0 ? 'neg' : ''}${o.hot === i ? ' hot' : ''}" title="${lab(i)}"><u style="height:${Math.abs(v) * 100}%"></u></i>`).join('')}</div>`;
 
 /* 11 비밀 네 자리 */
-LABS.bv = { t: '상자의 비밀 네 자리', d: '보통 방법으로 네 번, 양자 방법으로 한 번', n: 11, goals: ['보통 방법으로 비밀 맞히기', '양자 방법으로 한 번만 묻기'],
+LABS.bv = { t: '상자의 비밀 네 자리', d: '보통 방법으로 네 번, 양자 방법으로 한 번', n: 'bv', goals: ['보통 방법으로 비밀 맞히기', '양자 방법으로 한 번만 묻기'],
   mount(root, hit) {
     let s, cnt, step, mode = 0, x = [0, 0, 0, 0], g = [0, 0, 0, 0]; const NM = ['첫째', '둘째', '셋째', '넷째'], body = h('div'), msg = h('p', { class: 'say' }); const dot = (a, b) => { let v = a & b, r = 0; while (v) { r ^= v & 1; v >>= 1; } return r; }, val = a => parseInt(a.join(''), 2);
     const fresh = () => { s = 1 + Math.random() * 15 | 0; cnt = 0; step = 0; x = [0, 0, 0, 0]; g = [0, 0, 0, 0]; build(); };
@@ -29,7 +29,7 @@ LABS.bv = { t: '상자의 비밀 네 자리', d: '보통 방법으로 네 번, �
   } };
 
 /* 11 심화: 사이먼 */
-LABS.simon = { t: '숨은 마스크', d: '단서를 모아 후보를 하나로 좁히기 (사이먼 문제)', n: 11, x: 1, goals: ['후보를 하나만 남기기'],
+LABS.simon = { t: '숨은 마스크', d: '단서를 모아 후보를 하나로 좁히기 (사이먼 문제)', n: 'simon', goals: ['후보를 하나만 남기기'],
   mount(root, hit) {
     let s, zs; const g = h('div', { class: 'cand' }), log = h('div', { class: 'log' }), msg = h('p', { class: 'say' }); const dot = (a, b) => { let v = a & b, r = 0; while (v) { r ^= v & 1; v >>= 1; } return r; };
     const draw = z => { const left = []; for (let c = 1; c < 16; c++) if (zs.every(y => !dot(c, y))) left.push(c); g.innerHTML = Array.from({ length: 15 }, (_, i) => i + 1).map(c => `<span class="${left.includes(c) ? left.length === 1 ? 'on' : '' : 'x'}">${Q.bits(c, 4)}</span>`).join(''); if (z === undefined) return say(msg, '비밀 후보는 0000을 뺀 열다섯 개. 회로를 한 번 돌리면 단서가 하나 나와. "이 자리들의 비밀을 더하면 짝수"라는 단서야.'); if (left.length === 1) { hit(0); say(msg, `남은 건 **${Q.bits(s, 4)}** 하나! ${zs.length}번 돌려서 찾았어. 자릿수가 길어져도 자릿수만큼만 돌리면 돼.`, 'ok'); } else say(msg, z === 0 ? '0000이 나왔어. 아무 단서도 없는 꽝이야. 다시 돌려 봐.' : zs.indexOf(z) < zs.length - 1 ? '이미 아는 단서야. 그럴 수도 있지.' : `이 단서에 안 맞는 후보를 지웠어. ${left.length}개 남았어.`); };
@@ -39,7 +39,7 @@ LABS.simon = { t: '숨은 마스크', d: '단서를 모아 후보를 하나로 �
   } };
 
 /* 12 그로버 */
-LABS.grover = { t: '꺾고, 접고', d: '정답 막대만 꺾고 평균으로 접어서 키우기', n: 12, goals: ['정답이 나올 확률 90% 넘기기', '일부러 더 돌려서 50% 아래로 떨어뜨리기'],
+LABS.grover = { t: '꺾고, 접고', d: '정답 막대만 꺾고 평균으로 접어서 키우기', n: 'grover', goals: ['정답이 나올 확률 90% 넘기기', '일부러 더 돌려서 50% 아래로 떨어뜨리기'],
   mount(root, hit) {
     let N = 16, w = 6, a, half, k, top, hi; const pic = h('div', { class: 'gro' }), res = h('div', { class: 'bars' }), hist = h('div', { class: 'ghist' }), msg = h('p', { class: 'say' });
     const reset = () => { a = Array(N).fill(1 / Math.sqrt(N)); half = false; k = 0; hi = [a[w] ** 2]; top = 0; draw(); say(msg, '분홍 막대가 정답 칸이야. 지금은 열여섯 칸이 전부 똑같아. ①과 ②를 번갈아 눌러 봐.'.replace('열여섯', { 8: '여덟', 16: '열여섯', 32: '서른두', 64: '예순네' }[N])); };
@@ -51,7 +51,7 @@ LABS.grover = { t: '꺾고, 접고', d: '정답 막대만 꺾고 평균으로 �
   } };
 
 /* 13 시곗바늘 */
-LABS.qpe = { t: '숨은 바늘 읽기', d: '눈금을 늘려서 바늘이 도는 만큼 알아내기', n: 13, goals: ['세는 큐비트 5개 이상으로 재기', '거의 정확하게 맞히기'],
+LABS.qpe = { t: '숨은 바늘 읽기', d: '눈금을 늘려서 바늘이 도는 만큼 알아내기', n: 'qpe', goals: ['세는 큐비트 5개 이상으로 재기', '거의 정확하게 맞히기'],
   mount(root, hit) {
     let phi, m = 3, gs = .5; const pic = h('div', { class: 'pic sm' }), out = h('div'), msg = h('p', { class: 'say' });
     // 12시에서 시계 방향
@@ -64,13 +64,13 @@ LABS.qpe = { t: '숨은 바늘 읽기', d: '눈금을 늘려서 바늘이 도는
   } };
 
 /* 14 쇼어 */
-LABS.shor = { t: '열쇠 수 쪼개기', d: '박자를 찾아서 큰 수를 두 수의 곱으로 쪼개기', n: 14, goals: ['21 쪼개기', '다른 수 하나 더 쪼개기'],
+LABS.shor = { t: '열쇠 수 쪼개기', d: '박자를 찾아서 큰 수를 두 수의 곱으로 쪼개기', n: 'shor', goals: ['21 쪼개기', '다른 수 하나 더 쪼개기'],
   mount(root, hit) {
     const L = { 15: [7, 2, 4, 14, 6], 21: [2, 5, 4, 20, 9], 33: [5, 7, 4, 2, 6], 35: [2, 3, 6, 11, 10], 39: [2, 5, 7, 16, 13], 55: [2, 12, 4, 16, 10], 77: [2, 8, 12, 10, 7], 91: [2, 3, 5, 9, 14] }; let N = 21, a = 2, r = 0, cand = 1;
     const as = h('div', { class: 'row' }), seq = h('div', { class: 'seq' }), out = h('div'), msg = h('p', { class: 'say' }), fac = h('div', { class: 'msgc' });
     const nseg = seg(Object.keys(L), i => { N = +Object.keys(L)[i]; a = L[N][0]; pick(); }, 1, '쪼갤 수');
     const pick = () => { r = 0; cand = 1; out.innerHTML = ''; fac.hidden = true; as.replaceChildren(h('span', { class: 'lab', text: '계속 곱할 수' }), ...L[N].map(v => { const b = h('button', { type: 'button', class: 'key', text: v, 'aria-pressed': v === a, onclick: () => { a = v; pick(); } }); return b; })); const g = Q.gcd(a, N); go.disabled = g > 1; sp.disabled = true; let x = 1; seq.innerHTML = Array.from({ length: 12 }, (_, i) => { const t = x; x = x * a % N; return `<span class="${t === 1 && i ? 'one' : ''}"><small>${i}번</small>${t}</span>`; }).join('') + '<em>…</em>'; if (g > 1) say(msg, `두 수를 같이 나누는 수(${g})가 있어서 벌써 쪼개졌네! 진짜 큰 수에서는 이런 행운이 거의 없으니까, 다른 수로 해 보자.`); else say(msg, `1에서 시작해서 계속 ${a}배를 하고, ${N} 나누기의 나머지만 적은 줄이야. 1이 다시 나올 때까지가 주기. 양자로 재 봐.`); };
-    const meas = () => { const R = Q.order(a, N), t = 2 * Math.ceil(Math.log2(N)), M = 2 ** t, s = Math.random() * R | 0; let c = Math.round(s * M / R); const pr = [-2, -1, 0, 1, 2].map(d => Q.qpe((c + d + M) % M, M, s / R)); c = (c + Q.pick(pr) - 2 + M) % M; const cv = Q.convergents(c, M, N), [p, q] = cv.at(-1) || [0, 1]; const W = 360; let g = ''; for (let i = 0; i < R; i++) g += `<line x1="${10 + i / R * W}" x2="${10 + i / R * W}" y1="66" y2="${R > 14 ? 24 : 14}" class="pk"/>`; out.innerHTML = `<svg viewBox="0 0 380 88" class="peaks" role="img" aria-label="바늘이 도는 만큼을 잰 결과">${g}<line x1="10" x2="370" y1="66" y2="66" class="base"/><circle cx="${10 + c / M * W}" cy="66" r="6"/><text x="10" y="84" text-anchor="start">0바퀴</text><text x="370" y="84" text-anchor="end">한 바퀴</text></svg>`;
+    const meas = () => { const R = Q.order(a, N), t = 2 * Math.ceil(Math.log2(N)), M = 2 ** t, s = Math.random() * R | 0; let c = Math.round(s * M / R); const pr = [-2, -1, 0, 1, 2].map(d => Q.qpe((c + d + M) % M, M, s / R)); c = (c + Q.pick(pr) - 2 + M) % M; const cv = Q.convergents(c, M, N), [p, q] = cv.at(-1) || [0, 1]; const W = 360; let g = ''; for (let i = 0; i < R; i++) g += `<line x1="${10 + i / R * W}" x2="${10 + i / R * W}" y1="66" y2="${R > 14 ? 24 : 14}" class="pk"/>`; out.innerHTML = `<svg viewBox="0 0 380 88" class="peaks" role="img" aria-label="바늘이 도는 만큼을 잰 결과">${g}<line x1="10" x2="370" y1="66" y2="66" class="base"/><circle cx="${10 + c / M * W}" cy="66" r="6"/><text x="10" y="84" style="text-anchor:start">0바퀴</text><text x="370" y="84" style="text-anchor:end">한 바퀴</text></svg>`;
       if (c === 0) return say(msg, '하필 0바퀴가 나왔어. 이건 꽝이야. 한 번 더 재 봐.'); cand = cand * q / Q.gcd(cand, q); const good = Q.modpow(a, cand, N) === 1; const fr = `바늘이 한 번에 약 **${q}분의 ${p}바퀴**씩 돌아.`; if (!good) return say(msg, `${fr} 그런데 ${cand}칸째가 1이 아니네. 박자의 일부만 잡힌 거야. 한 번 더 재면 합쳐져.`); r = cand; sp.disabled = false; say(msg, `${fr} ${r}번 곱한 자리를 보니 정말 1이야. 주기는 **${r}**! 이제 쪼개 봐.`, 'ok'); };
     const split = () => { if (r % 2) return say(msg, `주기가 ${r}, 홀수라서 절반으로 못 나눠. "계속 곱할 수"를 바꿔서 다시 해 보자. 진짜로 할 때도 이렇게 해.`, 'no'); const y = Q.modpow(a, r / 2, N); if (y === N - 1) return say(msg, `이번 건 쪼개지지 않는 경우야. "계속 곱할 수"를 바꿔 봐. 절반은 넘게 성공하니까 걱정 말고.`, 'no'); const f = Q.gcd(y - 1, N), g = Q.gcd(y + 1, N); fac.hidden = false; fac.innerHTML = `<small>쪼개졌다!</small><b>${N} = ${Math.min(f, g)} × ${Math.max(f, g)}</b>`; say(msg, `주기의 절반, ${r / 2}번 곱한 수는 ${y}. 1을 빼면 ${y - 1}, 더하면 ${y + 1}. 같이 나누는 가장 큰 수를 찾으면 (${y - 1}, ${N})에서 **${f}**, (${y + 1}, ${N})에서 **${g}**.`, 'ok'); hit(N === 21 ? 0 : 1); };
     const go = btn('양자로 주기 재기', meas, 'pri'), sp = btn('이 주기로 쪼개기', split);
@@ -78,7 +78,7 @@ LABS.shor = { t: '열쇠 수 쪼개기', d: '박자를 찾아서 큰 수를 두 
   } };
 
 /* 15 셋이서 지키기 */
-LABS.qec = { t: '범인은 누구', d: '이웃끼리 비교해서 뒤집힌 큐비트 찾기', n: 15, goals: ['세 번 연속으로 맞히기'],
+LABS.qec = { t: '범인은 누구', d: '이웃끼리 비교해서 뒤집힌 큐비트 찾기', n: 'alarm', goals: ['세 번 연속으로 맞히기'],
   mount(root, hit) {
     let e; const q3 = h('div', { class: 'q3' }), msg = h('p', { class: 'say' }), two = h('div', { class: 'bars' }), L = ['없음', '첫째', '둘째', '셋째']; let streak = 0, ready = false;
     const draw = rev => { const f = [1, 2, 3].map(i => e === i ? 1 : 0), lamp = d => ready || rev ? `<span class="lamp ${d ? 'on' : ''}">${d ? '다름' : '같음'}</span>` : '<span class="lamp">?</span>', q = i => `<b class="${rev && e === i + 1 ? 'hit' : ''}">${L[i + 1]}</b>`; q3.innerHTML = q(0) + lamp(f[0] ^ f[1]) + q(1) + lamp(f[1] ^ f[2]) + q(2); fx.forEach(b => b.disabled = !ready); };
@@ -91,7 +91,7 @@ LABS.qec = { t: '범인은 누구', d: '이웃끼리 비교해서 뒤집힌 큐�
   } };
 
 /* 15 심화: 쇼어 9큐비트 부호 */
-LABS.nine = { t: '아홉이서 하나를', d: '뒤집힘과 방향 뒤집힘을 모두 고치기 (쇼어 부호)', n: 15, x: 1, goals: ['세 번 고치기'],
+LABS.nine = { t: '아홉이서 하나를', d: '뒤집힘과 방향 뒤집힘을 모두 고치기 (쇼어 부호)', n: 'nine', goals: ['세 번 고치기'],
   mount(root, hit) {
     let x, z, tool = 'X', done = 0, live = false; const g = h('div', { class: 'nine' }), msg = h('p', { class: 'say' });
     const syn = () => { const s = [0, 1, 2].flatMap(b => [x[3 * b] ^ x[3 * b + 1], x[3 * b + 1] ^ x[3 * b + 2]]), p = [0, 1, 2].map(b => z[3 * b] ^ z[3 * b + 1] ^ z[3 * b + 2]); return [s, [p[0] ^ p[1], p[1] ^ p[2]], p]; };
@@ -103,7 +103,7 @@ LABS.nine = { t: '아홉이서 하나를', d: '뒤집힘과 방향 뒤집힘을 
   } };
 
 /* 16 셋을 엮고 잡음 보기 */
-LABS.ghz = { t: '진짜 기계 맛보기', d: '큐비트 셋을 엮고, 잡음 속에서 돌리기', n: 16, goals: ['잡음 없이 000과 111만 나오게 하기', '잡음을 올려서 섞이는 걸 보기'],
+LABS.ghz = { t: '진짜 기계 맛보기', d: '큐비트 셋을 엮고, 잡음 속에서 돌리기', n: 'machine', goals: ['잡음 없이 000과 111만 나오게 하기', '잡음을 올려서 섞이는 걸 보기'],
   mount(root, hit) {
     let p = 0; const T0 = Q.of(3, [[1], [0], [0], [0], [0], [0], [0], [1]]), out = h('div', { class: 'amps' }), msg = h('p', { class: 'say' }), code = h('pre', { class: 'code' });
     const src = () => { const o = C.ops(), L = ['from qiskit import QuantumCircuit', 'from qiskit.primitives import StatevectorSampler', '', 'qc = QuantumCircuit(3)  # 0번이 첫째 줄']; for (const [g, r, c] of o) { const n = g.toLowerCase(); L.push(!c.length ? `qc.${n}(${r})` : g === 'X' ? c.length === 1 ? `qc.cx(${c[0]}, ${r})` : `qc.ccx(${c[0]}, ${c[1]}, ${r})` : c.length === 1 && 'HYZ'.includes(g) ? `qc.c${n}(${c[0]}, ${r})` : `# 조건부 ${g}: 라이브러리의 ${g}Gate().control(${c.length}) 사용`); } return L.concat(['qc.measure_all()', '', 'result = StatevectorSampler().run([qc], shots=1024).result()', '# Qiskit은 0번을 맨 오른쪽 자리에 적는다', 'print(result[0].data.meas.get_counts())']).join('\n'); };
